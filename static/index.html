@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>激光打靶 - 关卡挑战与积分兑奖</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB",sans-serif;background:#0a0e17;color:#e0e6ed;min-height:100vh}
+h1{text-align:center;padding:24px 0 8px;font-size:28px;background:linear-gradient(135deg,#00f0ff,#7b2ff7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{text-align:center;color:#6b7a8d;font-size:13px;margin-bottom:20px}
+.tabs{display:flex;justify-content:center;gap:4px;padding:0 16px 16px;flex-wrap:wrap}
+.tab{padding:8px 18px;border:1px solid #1e2a3a;border-radius:6px;background:#111827;color:#8899aa;cursor:pointer;font-size:13px;transition:all .2s}
+.tab:hover{border-color:#00f0ff;color:#00f0ff}
+.tab.active{background:linear-gradient(135deg,#00f0ff22,#7b2ff722);border-color:#00f0ff;color:#00f0ff}
+.container{max-width:1100px;margin:0 auto;padding:0 16px 32px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:#111827;border:1px solid #1e2a3a;border-radius:10px;padding:20px;margin-bottom:16px}
+.card-title{font-size:16px;font-weight:600;color:#00f0ff;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.form-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:end}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;color:#6b7a8d}
+.form-group input,.form-group select{background:#0a0e17;border:1px solid #1e2a3a;border-radius:6px;padding:8px 12px;color:#e0e6ed;font-size:13px;min-width:140px}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#00f0ff}
+.btn{padding:8px 18px;border:1px solid #00f0ff;background:transparent;color:#00f0ff;border-radius:6px;cursor:pointer;font-size:13px;transition:all .2s;white-space:nowrap}
+.btn:hover{background:#00f0ff22}
+.btn-danger{border-color:#f04;color:#f04}
+.btn-danger:hover{background:#f0422}
+.btn-primary{background:linear-gradient(135deg,#00f0ff,#7b2ff7);border:none;color:#fff;font-weight:600}
+.btn-primary:hover{opacity:.85}
+.btn-sm{padding:5px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:#6b7a8d;font-weight:500;padding:10px 8px;border-bottom:1px solid #1e2a3a}
+td{padding:10px 8px;border-bottom:1px solid #111827}
+tr:hover td{background:#0d1321}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.badge-green{background:#00ff8822;color:#00ff88}
+.badge-red{background:#ff004422;color:#ff4444}
+.badge-blue{background:#00f0ff22;color:#00f0ff}
+.badge-yellow{background:#ffaa0022;color:#ffaa00}
+.badge-purple{background:#7b2ff722;color:#a855f7}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.stat-card{background:#0a0e17;border:1px solid #1e2a3a;border-radius:8px;padding:16px;text-align:center}
+.stat-card .stat-value{font-size:28px;font-weight:700;color:#00f0ff}
+.stat-card .stat-label{font-size:12px;color:#6b7a8d;margin-top:4px}
+.pass-rate-bar{height:8px;background:#1e2a3a;border-radius:4px;overflow:hidden;margin-top:8px}
+.pass-rate-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#00f0ff,#7b2ff7);transition:width .3s}
+.empty-state{text-align:center;color:#6b7a8d;padding:40px 0;font-size:14px}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;font-size:13px;z-index:9999;animation:slideIn .3s;max-width:360px}
+.toast-success{background:#00ff8822;border:1px solid #00ff88;color:#00ff88}
+.toast-error{background:#ff004422;border:1px solid #ff4444;color:#ff4444}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.difficulty-新手{color:#00ff88}
+.difficulty-普通{color:#00f0ff}
+.difficulty-困难{color:#ffaa00}
+.difficulty-专家{color:#f44}
+</style>
+</head>
+<body>
+<h1>🎯 激光打靶挑战系统</h1>
+<p class="subtitle">关卡挑战 · 积分兑奖 · 数据统计</p>
+<div class="tabs">
+  <div class="tab active" data-panel="players">玩家管理</div>
+  <div class="tab" data-panel="levels">关卡管理</div>
+  <div class="tab" data-panel="challenges">挑战记录</div>
+  <div class="tab" data-panel="prizes">奖品管理</div>
+  <div class="tab" data-panel="redemptions">积分兑奖</div>
+  <div class="tab" data-panel="history">挑战历史</div>
+  <div class="tab" data-panel="stats">月度统计</div>
+</div>
+<div class="container">
+
+<div class="panel active" id="panel-players">
+  <div class="card">
+    <div class="card-title">👤 添加玩家</div>
+    <div class="form-row">
+      <div class="form-group"><label>昵称</label><input id="p-nick" placeholder="输入昵称"></div>
+      <div class="form-group"><label>手机号</label><input id="p-phone" placeholder="输入手机号"></div>
+      <button class="btn btn-primary" onclick="addPlayer()">添加</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">玩家列表</div>
+    <table><thead><tr><th>ID</th><th>昵称</th><th>手机</th><th>累计积分</th></tr></thead><tbody id="player-list"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="panel-levels">
+  <div class="card">
+    <div class="card-title">🏗️ 添加关卡</div>
+    <div class="form-row">
+      <div class="form-group"><label>关卡名</label><input id="l-name" placeholder="关卡名称"></div>
+      <div class="form-group"><label>难度</label><select id="l-diff"><option>新手</option><option>普通</option><option>困难</option><option>专家</option></select></div>
+      <div class="form-group"><label>基础积分</label><input id="l-pts" type="number" min="1" placeholder="正整数"></div>
+      <div class="form-group"><label>状态</label><select id="l-status"><option>开放</option><option>维修</option></select></div>
+      <button class="btn btn-primary" onclick="addLevel()">添加</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">关卡列表</div>
+    <table><thead><tr><th>ID</th><th>关卡名</th><th>难度</th><th>基础积分</th><th>状态</th><th>操作</th></tr></thead><tbody id="level-list"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="panel-challenges">
+  <div class="card">
+    <div class="card-title">⚔️ 发起挑战</div>
+    <div class="form-row">
+      <div class="form-group"><label>玩家</label><select id="c-player"></select></div>
+      <div class="form-group"><label>关卡</label><select id="c-level"></select></div>
+      <div class="form-group"><label>用时(秒)</label><input id="c-time" type="number" min="1" placeholder="正整数"></div>
+      <div class="form-group"><label>是否通关</label><select id="c-passed"><option value="1">通关</option><option value="0">未通关</option></select></div>
+      <button class="btn btn-primary" onclick="addChallenge()">挑战</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">最近挑战记录</div>
+    <table><thead><tr><th>ID</th><th>玩家</th><th>关卡</th><th>难度</th><th>用时</th><th>结果</th><th>获得积分</th><th>时间</th></tr></thead><tbody id="challenge-list"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="panel-prizes">
+  <div class="card">
+    <div class="card-title">🎁 添加奖品</div>
+    <div class="form-row">
+      <div class="form-group"><label>奖品名</label><input id="pr-name" placeholder="奖品名称"></div>
+      <div class="form-group"><label>所需积分</label><input id="pr-cost" type="number" min="1" placeholder="正整数"></div>
+      <button class="btn btn-primary" onclick="addPrize()">添加</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">奖品列表</div>
+    <table><thead><tr><th>ID</th><th>奖品名</th><th>所需积分</th></tr></thead><tbody id="prize-list"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="panel-redemptions">
+  <div class="card">
+    <div class="card-title">🏆 积分兑奖</div>
+    <div class="form-row">
+      <div class="form-group"><label>玩家</label><select id="r-player"></select></div>
+      <div class="form-group"><label>奖品</label><select id="r-prize"></select></div>
+      <button class="btn btn-primary" onclick="redeemPrize()">兑换</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">兑换记录</div>
+    <table><thead><tr><th>ID</th><th>玩家</th><th>奖品</th><th>消耗积分</th><th>时间</th></tr></thead><tbody id="redemption-list"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="panel-history">
+  <div class="card">
+    <div class="card-title">📊 玩家挑战历史</div>
+    <div class="form-row">
+      <div class="form-group"><label>选择玩家</label><select id="h-player"></select></div>
+      <button class="btn btn-primary" onclick="loadHistory()">查询</button>
+    </div>
+  </div>
+  <div id="history-pass-counts" class="card" style="display:none">
+    <div class="card-title">各关卡通关次数</div>
+    <div id="pass-counts-body"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">挑战记录</div>
+    <table><thead><tr><th>关卡</th><th>难度</th><th>用时</th><th>结果</th><th>获得积分</th><th>时间</th></tr></thead><tbody id="history-list"></tbody></table>
+  </div>
+</div>
+
+<div class="panel" id="panel-stats">
+  <div class="card">
+    <div class="card-title">📈 本月各难度关卡统计</div>
+    <div class="stats-grid" id="stats-grid"></div>
+  </div>
+  <div class="card">
+    <table><thead><tr><th>难度</th><th>挑战次数</th><th>通关次数</th><th>通关率</th></tr></thead><tbody id="stats-list"></tbody></table>
+  </div>
+</div>
+
+</div>
+<script>
+var API='';
+function toast(msg,type){var d=document.createElement('div');d.className='toast toast-'+(type||'success');d.textContent=msg;document.body.appendChild(d);setTimeout(function(){d.remove()},3000)}
+function api(method,path,body){var o={method:method,headers:{'Content-Type':'application/json'}};if(body)o.body=JSON.stringify(body);return fetch(API+path,o).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'请求失败');return d})})}
+function $(id){return document.getElementById(id)}
+function opt(sel,v,t){var o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)}
+
+function loadPlayers(){api('GET','/api/players').then(function(list){$('player-list').innerHTML=list.map(function(p){return '<tr><td>'+p.id+'</td><td>'+p.nickname+'</td><td>'+p.phone+'</td><td><strong style="color:#00f0ff">'+p.total_points+'</strong></td></tr>'}).join('');fillPlayerSelects(list)}).catch(function(e){toast(e.message,'error')})}
+function fillPlayerSelects(list){['c-player','r-player','h-player'].forEach(function(id){var sel=$(id);var v=sel.value;sel.innerHTML='<option value="">--选择玩家--</option>';list.forEach(function(p){opt(sel,p.id,p.nickname+'('+p.total_points+'分)')});sel.value=v})}
+function addPlayer(){var nick=$('p-nick').value.trim(),phone=$('p-phone').value.trim();if(!nick||!phone)return toast('请填写完整信息','error');api('POST','/api/players',{nickname:nick,phone:phone}).then(function(){toast('添加成功');$('p-nick').value='';$('p-phone').value='';loadPlayers()}).catch(function(e){toast(e.message,'error')})}
+
+function loadLevels(){api('GET','/api/levels').then(function(list){$('level-list').innerHTML=list.map(function(l){return '<tr><td>'+l.id+'</td><td>'+l.name+'</td><td class="difficulty-'+l.difficulty+'">'+l.difficulty+'</td><td>'+l.base_points+'</td><td><span class="badge '+(l.status==='开放'?'badge-green':'badge-red')+'">'+l.status+'</span></td><td>'+(l.status==='开放'?'<button class="btn btn-sm btn-danger" onclick="toggleLevel('+l.id+',\'维修\')">设为维修</button>':'<button class="btn btn-sm" onclick="toggleLevel('+l.id+',\'开放\')">设为开放</button>')+'</td></tr>'}).join('');var sel=$('c-level');var v=sel.value;sel.innerHTML='<option value="">--选择关卡--</option>';list.filter(function(l){return l.status==='开放'}).forEach(function(l){opt(sel,l.id,l.name+'('+l.difficulty+')')});sel.value=v}).catch(function(e){toast(e.message,'error')})}
+function addLevel(){var name=$('l-name').value.trim(),diff=$('l-diff').value,pts=parseInt($('l-pts').value),st=$('l-status').value;if(!name||!pts||pts<1)return toast('请填写完整信息','error');api('POST','/api/levels',{name:name,difficulty:diff,base_points:pts,status:st}).then(function(){toast('添加成功');$('l-name').value='';$('l-pts').value='';loadLevels()}).catch(function(e){toast(e.message,'error')})}
+function toggleLevel(id,status){api('PUT','/api/levels/'+id,{status:status}).then(function(){toast('状态已更新');loadLevels()}).catch(function(e){toast(e.message,'error')})}
+
+function loadChallenges(){api('GET','/api/players').then(function(players){var pMap={};players.forEach(function(p){pMap[p.id]=p.nickname});api('GET','/api/levels').then(function(levels){var lMap={};levels.forEach(function(l){lMap[l.id]=l});loadChallengeList(pMap,lMap)})})}
+function loadChallengeList(pMap,lMap){api('GET','/api/redemptions').then(function(){var allRecords=[];players_all=pMap;api('GET','/api/players').then(function(ps){ps.forEach(function(p){api('GET','/api/players/'+p.id+'/history').then(function(d){allRecords=allRecords.concat(d.records.map(function(r){r.player_name=p.nickname;return r}));if(allRecords.length>=0){allRecords.sort(function(a,b){return b.id-a.id});$('challenge-list').innerHTML=allRecords.slice(0,30).map(function(r){var l=lMap[r.level_id]||{};return '<tr><td>'+r.id+'</td><td>'+r.player_name+'</td><td>'+r.level_name+'</td><td class="difficulty-'+(r.difficulty||'')+'">'+(r.difficulty||'')+'</td><td>'+r.time_seconds+'秒</td><td><span class="badge '+(r.passed?'badge-green':'badge-red')+'">'+(r.passed?'通关':'未通关')+'</span></td><td>'+(r.points_earned>0?'<strong style="color:#00ff88">+'+r.points_earned+'</strong>':'0')+'</td><td>'+r.created_at+'</td></tr>'}).join('')}})})})}).catch(function(){})}
+var players_all={};
+function addChallenge(){var pid=parseInt($('c-player').value),lid=parseInt($('c-level').value),t=parseInt($('c-time').value),passed=$('c-passed').value==='1';if(!pid||!lid||!t||t<1)return toast('请填写完整信息','error');api('POST','/api/challenges',{player_id:pid,level_id:lid,time_seconds:t,passed:passed}).then(function(d){toast(passed?'通关！获得'+d.points_earned+'积分':'未通关，继续加油',passed?'success':'error');loadPlayers();loadChallenges()}).catch(function(e){toast(e.message,'error')})}
+
+function loadPrizes(){api('GET','/api/prizes').then(function(list){$('prize-list').innerHTML=list.map(function(p){return '<tr><td>'+p.id+'</td><td>'+p.name+'</td><td><strong style="color:#ffaa00">'+p.points_cost+'</strong></td></tr>'}).join('');var sel=$('r-prize');sel.innerHTML='<option value="">--选择奖品--</option>';list.forEach(function(p){opt(sel,p.id,p.name+'('+p.points_cost+'分)')})}).catch(function(e){toast(e.message,'error')})}
+function addPrize(){var name=$('pr-name').value.trim(),cost=parseInt($('pr-cost').value);if(!name||!cost||cost<1)return toast('请填写完整信息','error');api('POST','/api/prizes',{name:name,points_cost:cost}).then(function(){toast('添加成功');$('pr-name').value='';$('pr-cost').value='';loadPrizes()}).catch(function(e){toast(e.message,'error')})}
+
+function loadRedemptions(){api('GET','/api/redemptions').then(function(list){$('redemption-list').innerHTML=list.map(function(r){return '<tr><td>'+r.id+'</td><td>'+r.nickname+'</td><td>'+r.prize_name+'</td><td><strong style="color:#f44">-'+r.points_cost+'</strong></td><td>'+r.created_at+'</td></tr>'}).join('')}).catch(function(e){toast(e.message,'error')})}
+function redeemPrize(){var pid=parseInt($('r-player').value),prid=parseInt($('r-prize').value);if(!pid||!prid)return toast('请选择玩家和奖品','error');api('POST','/api/redemptions',{player_id:pid,prize_id:prid}).then(function(d){toast('兑换成功！消耗'+d.points_deducted+'积分');loadPlayers();loadRedemptions()}).catch(function(e){toast(e.message,'error')})}
+
+function loadHistory(){var pid=parseInt($('h-player').value);if(!pid)return toast('请选择玩家','error');api('GET','/api/players/'+pid+'/history').then(function(d){$('history-list').innerHTML=d.records.map(function(r){return '<tr><td>'+r.level_name+'</td><td class="difficulty-'+r.difficulty+'">'+r.difficulty+'</td><td>'+r.time_seconds+'秒</td><td><span class="badge '+(r.passed?'badge-green':'badge-red')+'">'+(r.passed?'通关':'未通关')+'</span></td><td>'+(r.points_earned>0?'+'+r.points_earned:'0')+'</td><td>'+r.created_at+'</td></tr>'}).join('');var pc=$('history-pass-counts');if(d.pass_counts&&d.pass_counts.length){pc.style.display='block';$('pass-counts-body').innerHTML='<table><thead><tr><th>关卡</th><th>通关次数</th></tr></thead><tbody>'+d.pass_counts.map(function(c){return '<tr><td>'+c.level_name+'</td><td><strong style="color:#00ff88">'+c.pass_count+'</strong></td></tr>'}).join('')+'</tbody></table>'}else{pc.style.display='none'}}).catch(function(e){toast(e.message,'error')})}
+
+function loadStats(){api('GET','/api/stats/monthly').then(function(data){var colors={'新手':'#00ff88','普通':'#00f0ff','困难':'#ffaa00','专家':'#f44'};var grid=$('stats-grid');grid.innerHTML=data.map(function(d){var c=colors[d.difficulty]||'#00f0ff';return '<div class="stat-card"><div class="stat-value" style="color:'+c+'">'+d.challenge_count+'</div><div class="stat-label">'+d.difficulty+' · 挑战次数</div><div class="pass-rate-bar"><div class="pass-rate-fill" style="width:'+d.pass_rate+'%;background:'+c+'"></div></div><div style="font-size:12px;color:#6b7a8d;margin-top:6px">通关率 '+d.pass_rate+'%</div></div>'}).join('');$('stats-list').innerHTML=data.map(function(d){return '<tr><td class="difficulty-'+d.difficulty+'">'+d.difficulty+'</td><td>'+d.challenge_count+'</td><td>'+d.pass_count+'</td><td><strong>'+d.pass_rate+'%</strong></td></tr>'}).join('');if(!data.length){grid.innerHTML='<div class="empty-state">本月暂无挑战数据</div>';$('stats-list').innerHTML='<tr><td colspan="4" class="empty-state">暂无数据</td></tr>'}}).catch(function(e){toast(e.message,'error')})}
+
+document.querySelectorAll('.tab').forEach(function(tab){tab.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});tab.classList.add('active');$('panel-'+tab.dataset.panel).classList.add('active');var p=tab.dataset.panel;if(p==='players')loadPlayers();if(p==='levels')loadLevels();if(p==='challenges'){loadPlayers();loadLevels();loadChallenges()}if(p==='prizes')loadPrizes();if(p==='redemptions'){loadPlayers();loadPrizes();loadRedemptions()}if(p==='history')loadPlayers();if(p==='stats')loadStats()})});
+
+loadPlayers();loadLevels();
+</script>
+</body>
+</html>

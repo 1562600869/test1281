@@ -81,6 +81,10 @@ def get_player(pid):
 
 
 def create_level(name, difficulty, base_points, status="开放"):
+    if difficulty not in DIFFICULTY_COEFF:
+        raise ValueError(f"难度必须是以下之一: {list(DIFFICULTY_COEFF.keys())}")
+    if status not in ("开放", "维修"):
+        raise ValueError("状态必须是'开放'或'维修'")
     conn = get_conn()
     c = conn.cursor()
     c.execute(
@@ -117,12 +121,12 @@ def create_challenge(player_id, level_id, time_seconds, passed):
     conn = get_conn()
     try:
         c = conn.cursor()
-        level = c.execute("SELECT * FROM levels WHERE id=?", (level_id,)).fetchone()
+        level = c.execute(
+            "SELECT * FROM levels WHERE id=?", (level_id,)
+        ).fetchone()
         if not level:
-            conn.close()
             return None, "关卡不存在"
-        if level["status"] == "维修":
-            conn.close()
+        if level["status"] != "开放":
             return None, "关卡正在维修中，无法挑战"
         points_earned = 0
         if passed:
@@ -168,17 +172,18 @@ def redeem_prize(player_id, prize_id):
     conn = get_conn()
     try:
         c = conn.cursor()
-        player = c.execute("SELECT * FROM players WHERE id=?", (player_id,)).fetchone()
+        player = c.execute(
+            "SELECT * FROM players WHERE id=?", (player_id,)
+        ).fetchone()
         if not player:
-            conn.close()
             return None, "玩家不存在"
-        prize = c.execute("SELECT * FROM prizes WHERE id=?", (prize_id,)).fetchone()
+        prize = c.execute(
+            "SELECT * FROM prizes WHERE id=?", (prize_id,)
+        ).fetchone()
         if not prize:
-            conn.close()
             return None, "奖品不存在"
         cost = prize["points_cost"]
         if player["total_points"] < cost:
-            conn.close()
             return None, f"积分不足，还差{cost - player['total_points']}积分"
         c.execute(
             "UPDATE players SET total_points = total_points - ? WHERE id=?",
